@@ -100,40 +100,20 @@
   }
   .dont-strip b { color: var(--warn); }
 
-  /* Simple Interactive Visual Before/After */
-  .sec-title { margin: 0 0 4px; font-size: 19px; letter-spacing: -0.02em; }
+  /* Flush Live Replay Section (zero nested boxes!) */
+  .sec-title { margin: 28px 0 4px; font-size: 19px; letter-spacing: -0.02em; }
   .sec-sub { margin: 0 0 12px; font-size: 13.5px; color: var(--muted); }
-  .sim-card { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-bottom: 18px; }
-  .mode-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-  .mode-btn {
-    border: 1.5px solid var(--line); background: var(--bg); color: var(--ink);
-    font-size: 13px; font-weight: 700; padding: 8px 14px; border-radius: 999px; cursor: pointer;
-    transition: all 0.12s ease;
-  }
-  .mode-btn:hover { background: var(--soft); }
-  .mode-btn.active { background: var(--teal); border-color: var(--teal); color: #fff; }
-  .mode-btn.base-tab.active { background: var(--ink); border-color: var(--ink); color: #fff; }
-
-  .road-stage {
-    position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--line);
-    background: #f2f5f8; margin-bottom: 14px;
-  }
-  #corridorCanvas { display: block; width: 100%; height: 172px; }
-  .road-legend {
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
-    padding: 7px 12px; background: #fff; border-top: 1px solid var(--line-soft); font-size: 11.5px; color: var(--muted);
-  }
-  .leg-group { display: flex; flex-wrap: wrap; gap: 12px; }
-  .leg-item { display: inline-flex; align-items: center; gap: 5px; }
-  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-  .schematic-tag { font-size: 11px; color: var(--slate); }
+  .sim-section { margin-bottom: 22px; }
+  #replayMount { margin-bottom: 14px; }
 
   .kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
-  .kpi-box { background: var(--bg); border: 1px solid var(--line-soft); border-radius: 12px; padding: 12px; }
+  .kpi-box { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
   .kpi-box.good { background: #f3fbfa; border-color: #b7dfd9; }
+  .kpi-box.warn { background: var(--warn-bg); border-color: #f0c2b7; }
   .kpi-lbl { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
   .kpi-val { font-size: 22px; font-weight: 800; margin: 3px 0 2px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
   .kpi-box.good .kpi-val { color: var(--teal-dark); }
+  .kpi-box.warn .kpi-val { color: var(--warn); }
   .kpi-sub { font-size: 12px; color: var(--muted); line-height: 1.35; }
 
   .takeaway {
@@ -193,7 +173,6 @@
     .hero-num { font-size: 34px; }
     .kpi-row { grid-template-columns: 1fr 1fr; gap: 8px; }
     .kpi-val { font-size: 18px; }
-    #corridorCanvas { height: 156px; }
   }
 </style>
 </head>
@@ -218,12 +197,8 @@
 
   <h2 class="sec-title" id="simTitle"></h2>
   <p class="sec-sub" id="simSub"></p>
-  <section class="sim-card">
-    <div class="mode-tabs" id="modeTabs"></div>
-    <div class="road-stage">
-      <canvas id="corridorCanvas"></canvas>
-      <div class="road-legend" id="roadLegend"></div>
-    </div>
+  <section class="sim-section">
+    <div id="replayMount"></div>
     <div class="kpi-row" id="kpiRow"></div>
     <div class="takeaway" id="takeaway"></div>
   </section>
@@ -239,6 +214,8 @@
 </div>
 
 <script src="data.js"></script>
+<script src="replay_data.js"></script>
+<script src="replay.js"></script>
 <script>
 (function() {
   async function loadSummary() {
@@ -300,23 +277,10 @@
         }
       ],
       dont: (e1) => `<b>O que NÃO fazer:</b> Só tirar +15s das ruas transversais para dar à avenida piora a fila nos bairros (+${e1.delta_pct_cross_max_queue_veh.toFixed(0)}%) e a espera dos pedestres (+${e1.delta_pct_ped_mean_wait_s.toFixed(0)}%) — só empurra o trânsito para o vizinho.`,
-      simTitle: "Compare na prática (antes e depois)",
-      simSub: "Clique nos 3 cenários para ver a diferença nos carros, no Corredor ABD, nas ruas laterais e nos pedestres.",
-      tabs: [
-        { id: "EXP-00", label: "Sem sincronia (Base)", cls: "base-tab" },
-        { id: "EXP-02", label: "1. Só Onda Verde (R$ 0)", cls: "" },
-        { id: "EXP-06", label: "2. Onda + Horários + Ônibus", cls: "" }
-      ],
-      legend: [
-        { color: "#0b7a6e", label: "Trólebus / Corredor ABD" },
-        { color: "#334155", label: "Carros na avenida" },
-        { color: "#16a34a", label: "Sinal verde" },
-        { color: "#b93822", label: "Parado / vermelho" }
-      ],
-      schematicTag: "Animação ilustrativa",
-      lanes: { abd: "CORREDOR ABD (SENTIDO CENTRO →)", car: "CARROS (SENTIDO CENTRO →)" },
+      simTitle: "Arraste a cortina para ver o trânsito mudar ao vivo",
+      simSub: "Esquerda: semáforos sem sincronia · Direita: cenário escolhido. Clique em Av. Gilda ou Caminho do Pilar para dar zoom.",
       kpiLabels: {
-        delay: "Tempo perdido no trânsito",
+        delay: "Tempo perdido (hora cheia)",
         abd: "Trólebus (Corredor ABD)",
         car: "Carro até o Centro (2,4 km)",
         side: "Ruas laterais e pedestres"
@@ -332,7 +296,7 @@
         };
       },
       takeaways: {
-        "EXP-00": "<b>Base sem sincronia:</b> os 9 semáforos abrem sem coordenação. Carros e ônibus param várias vezes nos 2,4 km.",
+        "EXP-01": "<b>Por que NÃO roubar verde das laterais:</b> tirar 15s das ruas transversais para dar à avenida faz a fila nos bairros crescer (+7%) e piora a espera dos pedestres (+11%) — empurra o gargalo para o vizinho.",
         "EXP-02": "<b>Melhor primeiro passo (só ganhos):</b> sincronizando os 9 semáforos em 40 km/h sentido Centro, ninguém perde — carros ganham ~2 min, o Corredor ABD sobe para 20,9 km/h (+7,4%), filas laterais caem e pedestres não pioram.",
         "EXP-06": "<b>Maior ganho sem obra viária:</b> somando a Onda Verde com prioridade ao ônibus e ~1 em cada 10 carros saindo 15 min antes/depois (ex.: Paço Municipal, escolas e Shopping ABC), o tempo perdido cai pela metade (−52%) mantendo o Corredor ABD rápido (+7%)."
       },
@@ -379,23 +343,10 @@
         }
       ],
       dont: (e1) => `<b>What NOT to do:</b> Simply stealing +15s of green from cross-streets worsens side-street queues (+${e1.delta_pct_cross_max_queue_veh.toFixed(0)}%) and pedestrian wait (+${e1.delta_pct_ped_mean_wait_s.toFixed(0)}%) — it just pushes the jam next door.`,
-      simTitle: "See the before & after",
-      simSub: "Switch between the 3 simple scenarios to compare cars, Corredor ABD trolleybuses, side streets, and pedestrians.",
-      tabs: [
-        { id: "EXP-00", label: "Unsynced (Baseline)", cls: "base-tab" },
-        { id: "EXP-02", label: "1. Green Wave Only (R$ 0)", cls: "" },
-        { id: "EXP-06", label: "2. Wave + Stagger + Bus", cls: "" }
-      ],
-      legend: [
-        { color: "#0b7a6e", label: "Corredor ABD trolleybus" },
-        { color: "#334155", label: "Cars on avenue" },
-        { color: "#16a34a", label: "Green light" },
-        { color: "#b93822", label: "Stopped / red" }
-      ],
-      schematicTag: "Illustrative schematic",
-      lanes: { abd: "CORREDOR ABD (TO CENTRO →)", car: "CARS (TO CENTRO →)" },
+      simTitle: "Drag the divider to watch traffic clear live",
+      simSub: "Left: unsynced lights · Right: chosen fix. Click Av. Gilda or Caminho do Pilar to zoom in.",
       kpiLabels: {
-        delay: "Time lost in traffic",
+        delay: "Full-hour delay (20 seeds)",
         abd: "Corredor ABD speed",
         car: "Car to Centro (2.4 km)",
         side: "Side streets & peds"
@@ -411,7 +362,7 @@
         };
       },
       takeaways: {
-        "EXP-00": "<b>Unsynced baseline:</b> all 9 traffic lights run without coordination, causing repeated stops for both cars and buses over 2.4 km.",
+        "EXP-01": "<b>Why NOT to steal cross-street green:</b> taking 15s from cross streets swells side-street queues (+7%) and increases pedestrian wait (+11%) — pushing the bottleneck onto neighboring streets.",
         "EXP-02": "<b>Best first step (pure win):</b> coordinating the 9 signals at 40 km/h toward Centro helps everyone — cars save ~2 min, Corredor ABD reaches 20.9 km/h (+7.4%), side queues drop, and pedestrians don't wait longer.",
         "EXP-06": "<b>Biggest gain without roadwork:</b> combining the Green Wave with bus priority and ~1 in 10 drivers leaving 15 min earlier/later (e.g., City Hall, schools, Shopping ABC) cuts traffic delay in half (−52%) while keeping Corredor ABD fast (+7%)."
       },
@@ -443,112 +394,14 @@
     let selectedId = "EXP-02";
     const $ = (id) => document.getElementById(id);
 
-    const canvas = $("corridorCanvas");
-    const ctx = canvas.getContext("2d");
-    const sigXFrac = [0.25, 0.46, 0.67, 0.88];
-    const sigNames = ["Lauro Gomes", "Caminho do Pilar", "Av. Gilda", "Ramiro Colleoni"];
-    let simT = 0;
-    const trolleys = [0.04, 0.29, 0.54, 0.79].map(x => ({ x, v: 0 }));
-    const cars = [0.06, 0.16, 0.26, 0.36, 0.48, 0.59, 0.71, 0.82, 0.92].map(x => ({ x, v: 0 }));
-    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    function signalIsGreen(sigIdx, t, mode) {
-      const cyc = 12.0;
-      const synced = mode !== "EXP-00";
-      const offsets = synced ? [0, 2.2, 4.4, 6.6] : [0, 0, 0, 0];
-      const phase = ((t - offsets[sigIdx]) % cyc + cyc) % cyc;
-      return phase < (mode === "EXP-06" ? 7.2 : 6.6);
-    }
-
-    function stepAnim(dt) {
-      simT += dt;
-      const cur = byId[selectedId];
-      const base = byId["EXP-00"];
-      const abdMaxV = 0.082 * (cur.trolley_nb_speed_kmh_mean / 20.9);
-      const carMaxV = 0.095 * (base.car_nb_mean_time_s_mean / Math.max(200, cur.car_nb_mean_time_s_mean));
-      function moveGroup(arr, maxV, minGap) {
-        for (let i = 0; i < arr.length; i++) {
-          const item = arr[i];
-          let blocked = false;
-          for (let s = 0; s < sigXFrac.length; s++) {
-            const d = sigXFrac[s] - item.x;
-            if (d > 0.008 && d < 0.042 && !signalIsGreen(s, simT, selectedId)) { blocked = true; break; }
-          }
-          for (let j = 0; j < arr.length; j++) {
-            if (i === j) continue;
-            const d = (arr[j].x - item.x + 1.0) % 1.0;
-            if (d > 0.001 && d < minGap) { blocked = true; break; }
-          }
-          item.v = blocked ? 0 : maxV;
-          item.x = (item.x + item.v * dt) % 1.0;
-        }
+    const replayCtrl = window.mountCorridorReplay($("replayMount"), {
+      lang,
+      initialAfter: selectedId,
+      onScenarioChange: (nextId) => {
+        selectedId = nextId;
+        render();
       }
-      moveGroup(trolleys, abdMaxV, 0.095);
-      moveGroup(cars, carMaxV, 0.062);
-    }
-
-    function drawAnim() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const rect = canvas.getBoundingClientRect();
-      if (rect.width < 10) return;
-      const w = Math.round(rect.width * dpr), h = Math.round(rect.height * dpr);
-      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-      ctx.save(); ctx.scale(dpr, dpr);
-      const W = rect.width, H = rect.height;
-      const T = COPY[lang];
-      ctx.fillStyle = "#f2f5f8"; ctx.fillRect(0, 0, W, H);
-      const yAbd = H * 0.33, yCar = H * 0.70;
-      const cur = byId[selectedId];
-      const qDots = Math.min(5, Math.max(1, Math.round(cur.cross_max_queue_veh_mean / 10)));
-
-      for (let s = 0; s < sigXFrac.length; s++) {
-        const sx = W * sigXFrac[s];
-        ctx.fillStyle = "#e2e8f0"; ctx.fillRect(sx - 11, 0, 22, H);
-        const g = signalIsGreen(s, simT, selectedId);
-        ctx.fillStyle = "#94a3b8";
-        for (let q = 0; q < (g ? qDots : Math.max(1, qDots - 2)); q++) ctx.fillRect(sx - 4, H - 10 - q * 7, 8, 4.5);
-        ctx.fillStyle = "#64748b"; ctx.font = "600 10px -apple-system, sans-serif"; ctx.textAlign = "center";
-        ctx.fillText(sigNames[s], sx, 14);
-      }
-
-      ctx.fillStyle = "#dff1ee"; ctx.fillRect(0, yAbd - 15, W, 30);
-      ctx.setLineDash([5, 5]); ctx.strokeStyle = "#0b7a6e55";
-      ctx.beginPath(); ctx.moveTo(0, yAbd); ctx.lineTo(W, yAbd); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = "#e2e7ee"; ctx.fillRect(0, yCar - 16, W, 32);
-
-      ctx.textAlign = "left"; ctx.font = "700 9.5px ui-monospace, monospace";
-      ctx.fillStyle = "#075950"; ctx.fillText(T.lanes.abd, 8, yAbd - 19);
-      ctx.fillStyle = "#475569"; ctx.fillText(T.lanes.car, 8, yCar - 20);
-
-      for (let s = 0; s < sigXFrac.length; s++) {
-        const sx = W * sigXFrac[s], g = signalIsGreen(s, simT, selectedId);
-        for (const yy of [yAbd - 15, yCar - 16]) {
-          ctx.beginPath(); ctx.arc(sx, yy, 4.8, 0, Math.PI * 2);
-          ctx.fillStyle = g ? "#16a34a" : "#b93822"; ctx.fill();
-          ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
-        }
-      }
-      for (const tr of trolleys) {
-        const x = tr.x * W - 26;
-        ctx.fillStyle = tr.v === 0 ? "#b93822" : "#0b7a6e";
-        ctx.beginPath(); ctx.roundRect(x, yAbd - 7, 28, 14, 4); ctx.fill();
-        ctx.fillStyle = "#ffffffaa"; ctx.fillRect(x + 12, yAbd - 5, 3, 10);
-      }
-      for (const c of cars) {
-        const x = c.x * W - 12;
-        ctx.fillStyle = c.v === 0 ? "#b93822" : "#334155";
-        ctx.beginPath(); ctx.roundRect(x, yCar - 5, 13, 10, 3); ctx.fill();
-      }
-      ctx.restore();
-    }
-
-    let lastTs = performance.now();
-    function loop(ts) {
-      if (!reducedMotion) stepAnim(Math.min(0.05, (ts - lastTs) / 1000));
-      lastTs = ts;
-      drawAnim();
-      if (!reducedMotion) requestAnimationFrame(loop);
-    }
+    });
 
     function render() {
       const T = COPY[lang];
@@ -584,51 +437,42 @@
 
       $("dontStrip").innerHTML = T.dont(byId["EXP-01"]);
 
-      // Simple Before / After Visualizer
+      // Live Real-SUMO Replay header + Audited Full-Hour KPIs
       $("simTitle").textContent = T.simTitle;
       $("simSub").textContent = T.simSub;
-      $("modeTabs").innerHTML = T.tabs.map(t =>
-        `<button class="mode-btn ${t.cls} ${selectedId === t.id ? "active" : ""}" data-pick="${t.id}">${t.label}</button>`
-      ).join("");
 
-      $("roadLegend").innerHTML = `<div class="leg-group">${T.legend.map(l =>
-        `<span class="leg-item"><span class="dot" style="background:${l.color}"></span>${l.label}</span>`
-      ).join("")}</div><span class="schematic-tag">${T.schematicTag}</span>`;
-
-      const isGood = selectedId !== "EXP-00";
-      const delayVal = isGood ? `−${Math.abs(Math.round(cur.delta_pct_veh_hours_total))}%` : `${Math.round(cur.veh_hours_total_mean)} h`;
-      const delaySub = isGood
-        ? `${Math.round(cur.veh_hours_total_mean)}h vs ${Math.round(base.veh_hours_total_mean)}h`
-        : T.kpiBaseSub;
+      const isTrap = selectedId === "EXP-01";
+      const delayVal = `−${Math.abs(Math.round(cur.delta_pct_veh_hours_total))}%`;
+      const delaySub = `${Math.round(cur.veh_hours_total_mean)}h vs ${Math.round(base.veh_hours_total_mean)}h`;
       const abdPct = cur.delta_pct_trolley_nb_speed_kmh;
-      const abdSub = isGood ? `+${fmtNum(abdPct, 1, lang)}% vs ${fmtNum(base.trolley_nb_speed_kmh_mean, 1, lang)} km/h` : T.kpiBaseSub;
+      const abdSub = `+${fmtNum(abdPct, 1, lang)}% vs ${fmtNum(base.trolley_nb_speed_kmh_mean, 1, lang)} km/h`;
       const carDiff = cur.car_nb_mean_time_s_mean - base.car_nb_mean_time_s_mean;
-      const carSub = isGood ? `${fmtSignedDeltaSec(carDiff)} vs ${fmtMinSec(base.car_nb_mean_time_s_mean)}` : T.kpiBaseSub;
+      const carSub = `${fmtSignedDeltaSec(carDiff)} vs ${fmtMinSec(base.car_nb_mean_time_s_mean)}`;
       const side = T.kpiSide(cur, base);
 
       $("kpiRow").innerHTML = `
-        <div class="kpi-box ${isGood ? "good" : ""}">
+        <div class="kpi-box ${isTrap ? "" : "good"}">
           <div class="kpi-lbl">${T.kpiLabels.delay}</div>
           <div class="kpi-val">${delayVal}</div>
           <div class="kpi-sub">${delaySub}</div>
         </div>
-        <div class="kpi-box ${isGood ? "good" : ""}">
+        <div class="kpi-box good">
           <div class="kpi-lbl">${T.kpiLabels.abd}</div>
           <div class="kpi-val">${fmtNum(cur.trolley_nb_speed_kmh_mean, 1, lang)} km/h</div>
           <div class="kpi-sub">${abdSub}</div>
         </div>
-        <div class="kpi-box ${isGood ? "good" : ""}">
+        <div class="kpi-box good">
           <div class="kpi-lbl">${T.kpiLabels.car}</div>
           <div class="kpi-val">${fmtMinSec(cur.car_nb_mean_time_s_mean)}</div>
           <div class="kpi-sub">${carSub}</div>
         </div>
-        <div class="kpi-box">
+        <div class="kpi-box ${isTrap ? "warn" : "good"}">
           <div class="kpi-lbl">${T.kpiLabels.side}</div>
           <div class="kpi-val">${side.val}</div>
           <div class="kpi-sub">${side.sub}</div>
         </div>`;
 
-      $("takeaway").innerHTML = T.takeaways[selectedId];
+      $("takeaway").innerHTML = T.takeaways[selectedId] || T.takeaways["EXP-02"];
       $("nextBox").innerHTML = T.nextBox;
       $("techSummary").textContent = T.techSummary;
 
@@ -672,15 +516,17 @@
       $("footer").innerHTML = `<span>${T.footerL}</span><span>${T.footerR}</span>`;
 
       document.querySelectorAll("[data-pick]").forEach(el => {
-        el.onclick = () => { selectedId = el.getAttribute("data-pick"); render(); };
+        el.onclick = () => {
+          selectedId = el.getAttribute("data-pick");
+          replayCtrl.setAfter(selectedId);
+          render();
+        };
       });
-      drawAnim();
     }
 
-    $("btnPt").onclick = () => { lang = "pt"; render(); };
-    $("btnEn").onclick = () => { lang = "en"; render(); };
+    $("btnPt").onclick = () => { lang = "pt"; replayCtrl.setLang("pt"); render(); };
+    $("btnEn").onclick = () => { lang = "en"; replayCtrl.setLang("en"); render(); };
     render();
-    requestAnimationFrame(loop);
   });
 })();
 </script>

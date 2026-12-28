@@ -68,7 +68,7 @@ def test_real_osm_and_strict_gtfs_corridor_data():
     assert ped_tls_covered == expected_ped_tls, f"Missing ped coverage at: {expected_ped_tls - ped_tls_covered}"
     assert all(p.get("verified_crossings") for p in topo["ped_routes"])
 
-    # Verify that snapped GTFS busway stations along the corridor match the road network within 40 m
+    # Real snapped GTFS Corredor ABD stations (Pilar, Estela, Gilda, Paraíso)
     snapped = topo["gtfs_stops_snapped"]
     assert len(snapped["abd_nb"]) >= 4 and len(snapped["abd_sb"]) >= 4
     assert all(s["snap_dist_m"] <= 40.0 for s in snapped["abd_nb"] + snapped["abd_sb"])
@@ -109,7 +109,7 @@ def test_signal_plans_zero_foes_full_coverage_and_contran_ped_clearance():
                 assert len(st) == n_links
                 greens = [k for k, ch in enumerate(st) if ch in ("G", "g")]
                 covered.update(greens)
-                # Verify that no two conflicting traffic movements receive green simultaneously in this phase
+                # Strict zero-foe check against SUMO's junction foe matrix
                 for a in greens:
                     for b in greens:
                         if a < b and (a, b) in foes:
@@ -358,3 +358,29 @@ def test_experiment_results_contract_seeds_safety_and_transparency():
         if row["exp_id"] in normal_ids:
             assert int(row["teleports"]) == 0, f"Teleport in normal run {row['exp_id']} seed={row['seed']}: {row['teleports']}"
             assert int(row["collisions"]) == 0, f"Collision in normal run {row['exp_id']} seed={row['seed']}: {row['collisions']}"
+
+
+def test_live_replay_bundle_valid():
+    """Verify web/replay_data.js unpacks cleanly with all 4 real SUMO v0.5 scenarios."""
+    import base64
+    import gzip
+    import re
+
+    replay_js = ROOT / "web" / "replay_data.js"
+    assert replay_js.exists(), "Missing web/replay_data.js"
+    m = re.search(r'CORRIDOR_REPLAY_GZ_B64\s*=\s*"([A-Za-z0-9+/=]+)"', replay_js.read_text(encoding="utf-8"))
+    assert m, "Could not parse base64 gzip payload in web/replay_data.js"
+    payload = json.loads(gzip.decompress(base64.b64decode(m.group(1))).decode("utf-8"))
+    assert len(payload["signals"]) == 9
+    for eid in ("EXP-00", "EXP-01", "EXP-02", "EXP-06"):
+        sc = payload["scenarios"][eid]
+        assert len(sc["counts"]) == 241
+        assert len(sc["tls"]) == 241
+        assert len(sc["tel"]) == 241
+        assert sc["nRec"] > 20_000
+    # EXP-02 and EXP-06 must show substantially lower cumulative wait than EXP-00 in the peak slice
+    w0 = payload["scenarios"]["EXP-00"]["tel"][-1][5]
+    w2 = payload["scenarios"]["EXP-02"]["tel"][-1][5]
+    w6 = payload["scenarios"]["EXP-06"]["tel"][-1][5]
+    assert w2 < w0 * 0.70, f"Expected EXP-02 wait ({w2}) << EXP-00 ({w0})"
+    assert w6 < w2, f"Expected EXP-06 wait ({w6}) < EXP-02 ({w2})"

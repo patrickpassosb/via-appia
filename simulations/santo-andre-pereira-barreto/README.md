@@ -6,8 +6,8 @@ Can we cut rush-hour traffic on Av. Pereira Barreto without building a single ne
 
 This repository is an open Eclipse SUMO simulation of the real **2.4 km corridor** from Av. Ramiro Colleoni / Rua Caminho do Pilar to Av. Lauro Gomes in **Santo André, SP, Brazil**, built for [Tokens4Humanity Discussion #2](https://github.com/orgs/Tokens4Humanity/discussions/2) and hardened through three independent read-only adversarial reviews.
 
-- [Open interactive viewer (English)](https://patrickpassosb.github.io/santo-andre-traffic/web/?lang=en)
-- [Open interactive viewer (Portuguese)](https://patrickpassosb.github.io/santo-andre-traffic/web/?lang=pt)
+- [Open interactive viewer (English)](https://patrickpassosb.github.io/santo-andre-traffic/web/?lang=en) · [Full-screen Live SUMO Replay](https://patrickpassosb.github.io/santo-andre-traffic/web/replay.html?lang=en)
+- [Open interactive viewer (Portuguese)](https://patrickpassosb.github.io/santo-andre-traffic/web/?lang=pt) · [Full-screen Live Replay (Portuguese)](https://patrickpassosb.github.io/santo-andre-traffic/web/replay.html?lang=pt)
 
 ---
 
@@ -67,6 +67,7 @@ uv run python scripts/fetch_real_data.py     # Download OSM XML & strict ARTESP 
 uv run python scripts/build_network.py       # Export network, foes, ped routes & GTFS stops
 uv run python -m src.run_experiments         # Run EXP-00..08 across 20 seeds (180 runs)
 uv run python scripts/export_web_data.py     # Refresh web/data.js
+uv run python scripts/export_replay_data.py  # Refresh real SUMO trajectories (web/replay_data.js)
 uv run pytest -q && uv run python scripts/verify_experiments.py
 ```
 
